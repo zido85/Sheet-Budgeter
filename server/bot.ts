@@ -90,6 +90,7 @@ export function startBot() {
       const dateStr = format(new Date(), 'yyyy-MM-dd HH:mm');
       
       try {
+        console.log("Attempting Google Sheets sync for expense:", parsed.description);
         await sheetsService.appendExpense(
           month, 
           dateStr, 
@@ -97,10 +98,12 @@ export function startBot() {
           parsed.description, 
           parsed.amount
         );
+        console.log("Google Sheets sync successful");
         bot.sendMessage(msg.chat.id, `✅ Saved: ${parsed.description} - ${parsed.amount} (${parsed.category})`);
-      } catch (sheetError) {
+      } catch (sheetError: any) {
         console.error("Sheet sync error:", sheetError);
-        bot.sendMessage(msg.chat.id, `✅ Saved to DB, but Sheets sync failed. Check server logs.`);
+        const errorMsg = sheetError.message || "Unknown error";
+        bot.sendMessage(msg.chat.id, `✅ Saved to DB, but Sheets sync failed (${errorMsg}). Please check if you have shared the sheet with your service account email.`);
       }
 
     } catch (e) {

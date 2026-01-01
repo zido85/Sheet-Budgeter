@@ -13,12 +13,17 @@ export class SheetsService {
     const apiKey = process.env.GOOGLE_API_KEY;
     
     if (process.env.GOOGLE_SERVICE_ACCOUNT_CREDENTIALS) {
-      const creds = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_CREDENTIALS);
-      const auth = new google.auth.GoogleAuth({
-        credentials: creds,
-        scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-      });
-      this.sheets = google.sheets({ version: 'v4', auth });
+      try {
+        const creds = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_CREDENTIALS);
+        console.log("Initializing Sheets with Service Account:", creds.client_email);
+        const auth = new google.auth.GoogleAuth({
+          credentials: creds,
+          scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+        });
+        this.sheets = google.sheets({ version: 'v4', auth });
+      } catch (e) {
+        console.error("Failed to parse GOOGLE_SERVICE_ACCOUNT_CREDENTIALS:", e);
+      }
     } else if (apiKey) {
       // API Key only works for public sheets or specific operations
       this.sheets = google.sheets({ version: 'v4', auth: apiKey });
