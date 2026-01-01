@@ -7,27 +7,28 @@ export class SheetsService {
   constructor() {
     this.spreadsheetId = process.env.GOOGLE_SHEET_ID || '';
     
-    const auth = new google.auth.GoogleAuth({
-      // Prefer GOOGLE_SERVICE_ACCOUNT_CREDENTIALS (JSON) if available
-      // Otherwise fall back to API Key (read-only usually) or other methods
-      credentials: this.parseCredentials(),
-      scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-    });
-
-    this.sheets = google.sheets({ version: 'v4', auth });
+    // If we only have an API key, we can't write to private sheets.
+    // The previous error showed it was trying to use "Compute" auth (Metadata server)
+    // because no credentials were provided.
+    const apiKey = process.env.GOOGLE_API_KEY;
+    
+    if (process.env.GOOGLE_SERVICE_ACCOUNT_CREDENTIALS) {
+      const creds = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_CREDENTIALS);
+      const auth = new google.auth.GoogleAuth({
+        credentials: creds,
+        scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+      });
+      this.sheets = google.sheets({ version: 'v4', auth });
+    } else if (apiKey) {
+      // API Key only works for public sheets or specific operations
+      this.sheets = google.sheets({ version: 'v4', auth: apiKey });
+    } else {
+      console.warn("No Google Sheets credentials provided.");
+    }
   }
 
   private parseCredentials() {
-    if (process.env.GOOGLE_SERVICE_ACCOUNT_CREDENTIALS) {
-      try {
-        return JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_CREDENTIALS);
-      } catch (e) {
-        console.error("Failed to parse GOOGLE_SERVICE_ACCOUNT_CREDENTIALS", e);
-      }
-    }
-    // Return undefined to let GoogleAuth use default mechanisms (env vars like GOOGLE_APPLICATION_CREDENTIALS)
-    // or API key if configured elsewhere.
-    return undefined;
+    return undefined; // Not used anymore
   }
 
   async appendExpense(month: string, date: string, category: string, description: string, amount: number) {
